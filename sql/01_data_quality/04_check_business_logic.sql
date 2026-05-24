@@ -45,7 +45,7 @@ SELECT
         100.0 * COUNT(*) / (SELECT COUNT(*) FROM src_network_sessions),
         2
     ) as pct_of_total_records,
-    '{{ ds }}'::DATE as check_date
+    CURRENT_DATE as check_date
 FROM src_network_sessions
 WHERE (
     CAST(end_time AS TIMESTAMP) < CAST(start_time AS TIMESTAMP)
@@ -67,6 +67,6 @@ SELECT
         100.0 * COUNT(*) / (SELECT COUNT(*) FROM src_billing_transactions),
         2
     ) as pct_of_total_records,
-    '{{ ds }}'::DATE as check_date
+    CURRENT_DATE as check_date
 FROM src_billing_transactions
 WHERE amount < 0;

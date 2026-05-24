@@ -26,35 +26,27 @@
 -- Output: One row per customer with session distribution metrics
 -- ============================================================================
 
-DROP TABLE IF EXISTS analytics.agg_session_distribution CASCADE;
+DROP TABLE IF EXISTS agg_session_distribution CASCADE;
 
-CREATE TABLE analytics.agg_session_distribution AS
-WITH session_classification AS (
-    SELECT 
-        customer_id,
-        CASE 
-            WHEN session_duration_sec < 60 THEN 'short'
-            WHEN session_duration_sec < 300 THEN 'medium'
-            ELSE 'long'
-        END as session_type
-    FROM staging.stg_sessions
-)
+CREATE TABLE agg_session_distribution AS
 SELECT 
     customer_id,
-    COALESCE(SUM(CASE WHEN session_type = 'short' THEN 1 ELSE 0 END), 0) as short_sessions,
-    COALESCE(SUM(CASE WHEN session_type = 'medium' THEN 1 ELSE 0 END), 0) as medium_sessions,
-    COALESCE(SUM(CASE WHEN session_type = 'long' THEN 1 ELSE 0 END), 0) as long_sessions,
-    CURRENT_TIMESTAMP as aggregated_at
-FROM session_classification
+    COUNT(*) as session_count,
+    ROUND(100.0 * COUNT(*) / SUM(COUNT(*)) OVER (), 2) as pct_of_total_sessions,
+    MIN(start_time) as first_session,
+    MAX(start_time) as last_session,
+    CURRENT_TIMESTAMP as calculated_at
+FROM stg_sessions
 GROUP BY customer_id;
 
 -- Indexes for efficient querying
-CREATE UNIQUE INDEX idx_agg_session_dist_pk ON analytics.agg_session_distribution(customer_id);
-CREATE INDEX idx_agg_session_dist_long ON analytics.agg_session_distribution(long_sessions DESC);
+CREATE UNIQUE INDEX idx_agg_session_dist_pk ON agg_session_distribution(customer_id);
+CREATE INDEX idx_agg_session_dist_pct ON agg_session_distribution(pct_of_total_sessions DESC);
 
 -- Comments
-COMMENT ON TABLE analytics.agg_session_distribution IS 'Session distribution by duration category per customer. Rebuilt daily from stg_sessions.';
-COMMENT ON COLUMN analytics.agg_session_distribution.customer_id IS 'Unique customer identifier';
-COMMENT ON COLUMN analytics.agg_session_distribution.short_sessions IS 'Count of sessions < 60 seconds';
-COMMENT ON COLUMN analytics.agg_session_distribution.medium_sessions IS 'Count of sessions 60-299 seconds';
-COMMENT ON COLUMN analytics.agg_session_distribution.long_sessions IS 'Count of sessions >= 300 seconds';
+COMMENT ON TABLE agg_session_distribution IS 'Session distribution and percentage per customer. Rebuilt daily from stg_sessions.';
+COMMENT ON COLUMN agg_session_distribution.customer_id IS 'Unique customer identifier';
+COMMENT ON COLUMN agg_session_distribution.session_count IS 'Count of sessions for this customer';
+COMMENT ON COLUMN agg_session_distribution.pct_of_total_sessions IS 'Percentage of total sessions across all customers';
+COMMENT ON COLUMN agg_session_distribution.first_session IS 'Timestamp of first session';
+COMMENT ON COLUMN agg_session_distribution.last_session IS 'Timestamp of most recent session';

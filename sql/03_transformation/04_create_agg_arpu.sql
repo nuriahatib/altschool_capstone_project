@@ -32,35 +32,27 @@
 -- Output: One row per customer with ARPU metric
 -- ============================================================================
 
-DROP TABLE IF EXISTS analytics.agg_arpu CASCADE;
+DROP TABLE IF EXISTS agg_arpu CASCADE;
 
-CREATE TABLE analytics.agg_arpu AS
-WITH monthly_activity AS (
-    SELECT 
-        customer_id,
-        COUNT(DISTINCT revenue_month) as months_active,
-        SUM(monthly_revenue) as total_revenue
-    FROM analytics.agg_monthly_revenue
-    GROUP BY customer_id
-)
+CREATE TABLE agg_arpu AS
 SELECT 
     customer_id,
-    months_active,
     total_revenue,
-    COALESCE(
-        (total_revenue / NULLIF(months_active, 0))::NUMERIC(12, 2), 
-        0
-    ) as arpu,
-    CURRENT_TIMESTAMP as aggregated_at
-FROM monthly_activity;
+    transaction_count,
+    CASE 
+        WHEN transaction_count > 0 THEN (total_revenue / transaction_count)::NUMERIC(12, 2)
+        ELSE 0
+    END as arpu,
+    CURRENT_TIMESTAMP as calculated_at
+FROM agg_user_revenue;
 
 -- Indexes for efficient querying
-CREATE UNIQUE INDEX idx_agg_arpu_pk ON analytics.agg_arpu(customer_id);
-CREATE INDEX idx_agg_arpu_arpu ON analytics.agg_arpu(arpu DESC);
+CREATE UNIQUE INDEX idx_agg_arpu_pk ON agg_arpu(customer_id);
+CREATE INDEX idx_agg_arpu_arpu ON agg_arpu(arpu DESC);
 
 -- Comments
-COMMENT ON TABLE analytics.agg_arpu IS 'Average Revenue Per User (total revenue / distinct months). Rebuilt daily from agg_monthly_revenue.';
-COMMENT ON COLUMN analytics.agg_arpu.customer_id IS 'Unique customer identifier';
-COMMENT ON COLUMN analytics.agg_arpu.months_active IS 'Number of distinct calendar months with transactions';
-COMMENT ON COLUMN analytics.agg_arpu.total_revenue IS 'Sum of all transactions (in naira)';
-COMMENT ON COLUMN analytics.agg_arpu.arpu IS 'Average revenue per user (total_revenue / months_active, 0 if no months)';
+COMMENT ON TABLE agg_arpu IS 'Average Revenue Per User (total revenue / transaction count). Rebuilt daily from agg_user_revenue.';
+COMMENT ON COLUMN agg_arpu.customer_id IS 'Unique customer identifier';
+COMMENT ON COLUMN agg_arpu.total_revenue IS 'Sum of all transactions (in naira)';
+COMMENT ON COLUMN agg_arpu.transaction_count IS 'Count of all transactions';
+COMMENT ON COLUMN agg_arpu.arpu IS 'Average revenue per user (total_revenue / transaction_count, 0 if no transactions)';

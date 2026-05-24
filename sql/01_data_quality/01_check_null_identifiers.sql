@@ -33,7 +33,7 @@ SELECT
         100.0 * COUNT(*) / (SELECT COUNT(*) FROM src_billing_transactions),
         2
     ) as pct_of_total_records,
-    '{{ ds }}'::DATE as check_date
+    CURRENT_DATE as check_date
 FROM src_billing_transactions
 WHERE transaction_id IS NULL 
    OR customer_id IS NULL
@@ -51,7 +51,7 @@ SELECT
         100.0 * COUNT(*) / (SELECT COUNT(*) FROM src_network_sessions),
         2
     ) as pct_of_total_records,
-    '{{ ds }}'::DATE as check_date
+    CURRENT_DATE as check_date
 FROM src_network_sessions
 WHERE session_id IS NULL 
    OR customer_id IS NULL
@@ -69,7 +69,7 @@ SELECT
         100.0 * COUNT(*) / (SELECT COUNT(*) FROM src_customers),
         2
     ) as pct_of_total_records,
-    '{{ ds }}'::DATE as check_date
+    CURRENT_DATE as check_date
 FROM src_customers
 WHERE customer_id IS NULL 
    OR name IS NULL 

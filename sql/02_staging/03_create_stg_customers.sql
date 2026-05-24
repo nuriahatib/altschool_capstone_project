@@ -27,9 +27,9 @@
 -- Output: Clean, standardized customer dimensions ready for warehouse join
 -- ============================================================================
 
-DROP TABLE IF EXISTS staging.stg_customers CASCADE;
+DROP TABLE IF EXISTS stg_customers CASCADE;
 
-CREATE TABLE staging.stg_customers AS
+CREATE TABLE stg_customers AS
 SELECT 
     customer_id,
     INITCAP(TRIM(name)) as name,
@@ -43,22 +43,22 @@ WHERE customer_id IS NOT NULL
   AND email IS NOT NULL;
 
 -- Remove duplicates (keep first by customer_id)
-DELETE FROM staging.stg_customers c1
+DELETE FROM stg_customers c1
 WHERE ctid NOT IN (
     SELECT MIN(ctid)
-    FROM staging.stg_customers c2
+    FROM stg_customers c2
     WHERE c1.customer_id = c2.customer_id
 );
 
 -- Indexes for efficient querying
-CREATE UNIQUE INDEX idx_stg_customers_pk ON staging.stg_customers(customer_id);
-CREATE INDEX idx_stg_customers_email ON staging.stg_customers(email);
-CREATE INDEX idx_stg_customers_country ON staging.stg_customers(country);
+CREATE UNIQUE INDEX idx_stg_customers_pk ON stg_customers(customer_id);
+CREATE INDEX idx_stg_customers_email ON stg_customers(email);
+CREATE INDEX idx_stg_customers_country ON stg_customers(country);
 
 -- Comments
-COMMENT ON TABLE staging.stg_customers IS 'Clean, standardized customer master. Full refresh daily (no update_at timestamp in source).';
-COMMENT ON COLUMN staging.stg_customers.customer_id IS 'Unique customer identifier (primary key, deduplicated)';
-COMMENT ON COLUMN staging.stg_customers.name IS 'Customer name (standardized to title case)';
-COMMENT ON COLUMN staging.stg_customers.email IS 'Customer email (normalized to lowercase)';
-COMMENT ON COLUMN staging.stg_customers.country IS 'Customer country (NULL replaced with Nigeria)';
-COMMENT ON COLUMN staging.stg_customers.created_at IS 'Customer registration timestamp (cast from text to TIMESTAMP)';
+COMMENT ON TABLE stg_customers IS 'Clean, standardized customer master. Full refresh daily (no update_at timestamp in source).';
+COMMENT ON COLUMN stg_customers.customer_id IS 'Unique customer identifier (primary key, deduplicated)';
+COMMENT ON COLUMN stg_customers.name IS 'Customer name (standardized to title case)';
+COMMENT ON COLUMN stg_customers.email IS 'Customer email (normalized to lowercase)';
+COMMENT ON COLUMN stg_customers.country IS 'Customer country (NULL replaced with Nigeria)';
+COMMENT ON COLUMN stg_customers.created_at IS 'Customer registration timestamp (cast from text to TIMESTAMP)';

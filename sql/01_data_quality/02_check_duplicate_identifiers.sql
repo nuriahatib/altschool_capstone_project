@@ -34,7 +34,7 @@ SELECT
     COUNT(DISTINCT customer_id) as distinct_customers,
     MIN(transaction_date) as first_occurrence,
     MAX(transaction_date) as last_occurrence,
-    '{{ ds }}'::DATE as check_date
+    CURRENT_DATE as check_date
 FROM src_billing_transactions
 WHERE transaction_id IS NOT NULL
 GROUP BY transaction_id
@@ -50,7 +50,7 @@ SELECT
     COUNT(DISTINCT customer_id) as distinct_customers,
     MIN(start_time::TEXT) as first_occurrence,
     MAX(start_time::TEXT) as last_occurrence,
-    '{{ ds }}'::DATE as check_date
+    CURRENT_DATE as check_date
 FROM src_network_sessions
 WHERE session_id IS NOT NULL
 GROUP BY session_id

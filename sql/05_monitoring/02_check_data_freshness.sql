@@ -14,15 +14,15 @@
 -- ============================================================================
 
 SELECT 
-    EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP - MAX(updated_at))) / 3600 as hours_since_update,
+    EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP - MAX(dw_loaded_at))) / 3600 as hours_since_update,
     COUNT(*) as customer_count,
-    COUNT(CASE WHEN EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP - updated_at)) / 3600 > 24 THEN 1 END) as stale_customer_count,
+    COUNT(CASE WHEN EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP - dw_loaded_at)) / 3600 > 24 THEN 1 END) as stale_customer_count,
     ROUND(
-        100.0 * COUNT(CASE WHEN EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP - updated_at)) / 3600 > 24 THEN 1 END) / COUNT(*),
+        100.0 * COUNT(CASE WHEN EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP - dw_loaded_at)) / 3600 > 24 THEN 1 END) / COUNT(*),
         2
     ) as pct_stale,
     CURRENT_TIMESTAMP as check_time
-FROM analytics.dw_user_analytics;
+FROM dw_user_analytics;
 
 -- Alert threshold: If pct_stale > 5%, send alert
 -- Recommended action: Check DAG logs for failures

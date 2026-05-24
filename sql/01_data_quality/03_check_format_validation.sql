@@ -31,7 +31,7 @@ SELECT
         AND transaction_date !~ '^\d{1,2}/\d{1,2}/\d{4}' 
         THEN 1 
     END) as invalid_date_format,
-    '{{ ds }}'::DATE as check_date
+    CURRENT_DATE as check_date
 FROM src_billing_transactions
 WHERE transaction_date IS NOT NULL
   AND (
@@ -49,7 +49,7 @@ SELECT
         WHEN (start_time !~ '^\d{4}-\d{2}-\d{2}' OR end_time !~ '^\d{4}-\d{2}-\d{2}')
         THEN 1 
     END) as invalid_date_format,
-    '{{ ds }}'::DATE as check_date
+    CURRENT_DATE as check_date
 FROM src_network_sessions
 WHERE (start_time IS NOT NULL OR end_time IS NOT NULL)
   AND (
@@ -66,7 +66,7 @@ SELECT
         WHEN created_at !~ '^\d{4}-\d{2}-\d{2}' 
         THEN 1 
     END) as invalid_date_format,
-    '{{ ds }}'::DATE as check_date
+    CURRENT_DATE as check_date
 FROM src_customers
 WHERE created_at IS NOT NULL
   AND created_at !~ '^\d{4}-\d{2}-\d{2}';

@@ -15,26 +15,24 @@
 -- - Churn detection (declining usage = at-risk customer)
 -- ============================================================================
 
-DROP TABLE IF EXISTS analytics.agg_user_usage CASCADE;
+DROP TABLE IF EXISTS agg_user_usage CASCADE;
 
-CREATE TABLE analytics.agg_user_usage AS
+CREATE TABLE agg_user_usage AS
 SELECT 
     customer_id,
-    COALESCE(SUM(data_used_mb), 0) as total_data_used_mb,
-    CASE 
-        WHEN COUNT(*) > 0 THEN ROUND(AVG(session_duration_sec)::NUMERIC, 2)
-        ELSE 0
-    END as avg_session_duration_sec,
-    COUNT(*) as total_sessions,
-    CURRENT_TIMESTAMP as aggregated_at
-FROM staging.stg_sessions
+    COUNT(*) as session_count,
+    SUM(CAST(data_used_mb AS NUMERIC)) as total_data_used_mb,
+    AVG(CAST(data_used_mb AS NUMERIC)) as avg_data_per_session,
+    MAX(CAST(data_used_mb AS NUMERIC)) as max_data_session,
+    CURRENT_TIMESTAMP as calculated_at
+FROM stg_sessions
 GROUP BY customer_id;
 
-CREATE UNIQUE INDEX idx_agg_user_usage_pk ON analytics.agg_user_usage(customer_id);
-CREATE INDEX idx_agg_user_usage_data ON analytics.agg_user_usage(total_data_used_mb DESC);
+CREATE UNIQUE INDEX idx_agg_user_usage_pk ON agg_user_usage(customer_id);
+CREATE INDEX idx_agg_user_usage_data ON agg_user_usage(total_data_used_mb DESC);
 
-COMMENT ON TABLE analytics.agg_user_usage IS 
+COMMENT ON TABLE agg_user_usage IS 
 'Lifetime network usage per customer. Rebuilt daily from stg_sessions.';
 
-COMMENT ON COLUMN analytics.agg_user_usage.avg_session_duration_sec IS 
-'Mean duration in seconds across all sessions. Rounded to 2 decimals.';
+COMMENT ON COLUMN agg_user_usage.avg_data_per_session IS 
+'Mean data consumption in MB across all sessions.';

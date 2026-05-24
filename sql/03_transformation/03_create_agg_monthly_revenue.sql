@@ -20,25 +20,24 @@
 -- Output: One row per customer per month with monthly revenue metrics
 -- ============================================================================
 
-DROP TABLE IF EXISTS analytics.agg_monthly_revenue CASCADE;
+DROP TABLE IF EXISTS agg_monthly_revenue CASCADE;
 
-CREATE TABLE analytics.agg_monthly_revenue AS
+CREATE TABLE agg_monthly_revenue AS
 SELECT 
-    customer_id,
-    DATE_TRUNC('month', transaction_date)::DATE as revenue_month,
-    COALESCE(SUM(amount), 0) as monthly_revenue,
-    COUNT(*) as monthly_transactions,
-    CURRENT_TIMESTAMP as aggregated_at
-FROM staging.stg_billing
-GROUP BY customer_id, DATE_TRUNC('month', transaction_date);
+    DATE_TRUNC('month', transaction_date)::DATE as month,
+    COUNT(*) as transaction_count,
+    SUM(amount) as total_revenue,
+    COUNT(DISTINCT customer_id) as unique_customers,
+    AVG(amount) as avg_transaction,
+    CURRENT_TIMESTAMP as calculated_at
+FROM stg_billing
+GROUP BY DATE_TRUNC('month', transaction_date);
 
 -- Indexes for efficient querying
-CREATE INDEX idx_agg_monthly_revenue_customer_month ON analytics.agg_monthly_revenue(customer_id, revenue_month DESC);
-CREATE INDEX idx_agg_monthly_revenue_month ON analytics.agg_monthly_revenue(revenue_month DESC);
+CREATE INDEX idx_agg_monthly_revenue_month ON agg_monthly_revenue(month DESC);
 
 -- Comments
-COMMENT ON TABLE analytics.agg_monthly_revenue IS 'Revenue by customer and calendar month. Used for ARPU and churn detection.';
-COMMENT ON COLUMN analytics.agg_monthly_revenue.customer_id IS 'Unique customer identifier';
-COMMENT ON COLUMN analytics.agg_monthly_revenue.revenue_month IS 'Calendar month (first day of month)';
-COMMENT ON COLUMN analytics.agg_monthly_revenue.monthly_revenue IS 'Sum of transactions in that month (in naira)';
-COMMENT ON COLUMN analytics.agg_monthly_revenue.monthly_transactions IS 'Count of transactions in that month';
+COMMENT ON TABLE agg_monthly_revenue IS 'Revenue by calendar month. Used for trend analysis and forecasting.';
+COMMENT ON COLUMN agg_monthly_revenue.month IS 'Calendar month (first day of month)';
+COMMENT ON COLUMN agg_monthly_revenue.total_revenue IS 'Sum of transactions in that month (in naira)';
+COMMENT ON COLUMN agg_monthly_revenue.transaction_count IS 'Count of transactions in that month';
