@@ -6,7 +6,6 @@
 -- Transformations:
 -- 1. Deduplication: Keep MOST RECENT by transaction_date
 --    Rationale: Duplicates from source retries; latest = confirmation/correction
---    Alternative rejected: Keep first (freezes errors), keep all (double-counts)
 --
 -- 2. NULL Handling: Replace amount = NULL with 0
 --    Rationale: Failed transactions have no amount; treat as zero
@@ -14,15 +13,12 @@
 -- 3. Type Casting: transaction_date text → TIMESTAMP
 --    Rationale: Enable date filtering and aggregation
 --
--- 4. Incremental Filter: Only load records since last run
---    Filter: transaction_date >= '{{ params.t_start or ds }}'::date
---
 -- Output: Clean, typed, deduplicated billing data ready for aggregation
 -- ============================================================================
 
-DROP TABLE IF EXISTS staging.stg_billing CASCADE;
+DROP TABLE IF EXISTS stg_billing CASCADE;
 
-CREATE TABLE staging.stg_billing AS
+CREATE TABLE stg_billing AS
 WITH ranked_transactions AS (
     SELECT 
         transaction_id,
@@ -37,7 +33,6 @@ WITH ranked_transactions AS (
     FROM src_billing_transactions
     WHERE transaction_id IS NOT NULL
       AND customer_id IS NOT NULL
-      AND CAST(transaction_date AS DATE) >= '{{ params.t_start or ds }}'::date
 )
 SELECT 
     transaction_id,
@@ -50,13 +45,13 @@ FROM ranked_transactions
 WHERE row_num = 1;
 
 -- Indexes for efficient querying
-CREATE INDEX idx_stg_billing_pk ON staging.stg_billing(transaction_id);
-CREATE INDEX idx_stg_billing_customer ON staging.stg_billing(customer_id);
-CREATE INDEX idx_stg_billing_date ON staging.stg_billing(transaction_date DESC);
+CREATE INDEX idx_stg_billing_pk ON stg_billing(transaction_id);
+CREATE INDEX idx_stg_billing_customer ON stg_billing(customer_id);
+CREATE INDEX idx_stg_billing_date ON stg_billing(transaction_date DESC);
 
 -- Comments
-COMMENT ON TABLE staging.stg_billing IS 'Clean, typed, deduplicated billing transactions. Rebuilt daily from src_billing_transactions.';
-COMMENT ON COLUMN staging.stg_billing.transaction_id IS 'Unique transaction identifier (deduplicated, most recent kept)';
-COMMENT ON COLUMN staging.stg_billing.customer_id IS 'Customer identifier (NULL records filtered out)';
-COMMENT ON COLUMN staging.stg_billing.amount IS 'Billed amount in naira (NULL replaced with 0)';
-COMMENT ON COLUMN staging.stg_billing.transaction_date IS 'Transaction timestamp (cast from text to TIMESTAMP)';
+COMMENT ON TABLE stg_billing IS 'Clean, typed, deduplicated billing transactions. Rebuilt daily from src_billing_transactions.';
+COMMENT ON COLUMN stg_billing.transaction_id IS 'Unique transaction identifier (deduplicated, most recent kept)';
+COMMENT ON COLUMN stg_billing.customer_id IS 'Customer identifier (NULL records filtered out)';
+COMMENT ON COLUMN stg_billing.amount IS 'Billed amount in naira (NULL replaced with 0)';
+COMMENT ON COLUMN stg_billing.transaction_date IS 'Transaction timestamp (cast from text to TIMESTAMP)';

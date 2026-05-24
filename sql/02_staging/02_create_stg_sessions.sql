@@ -17,15 +17,12 @@
 -- 4. NULL Handling: Replace data_used_mb = NULL with 0
 --    Rationale: Interrupted sessions have no data; treat as zero
 --
--- 5. Incremental Filter: Only load records since last run
---    Filter: start_time >= '{{ params.t_start or ds }}'::date
---
 -- Output: Clean, typed, deduplicated sessions with calculated duration
 -- ============================================================================
 
-DROP TABLE IF EXISTS staging.stg_sessions CASCADE;
+DROP TABLE IF EXISTS stg_sessions CASCADE;
 
-CREATE TABLE staging.stg_sessions AS
+CREATE TABLE stg_sessions AS
 WITH ranked_sessions AS (
     SELECT 
         session_id,
@@ -40,7 +37,6 @@ WITH ranked_sessions AS (
     FROM src_network_sessions
     WHERE session_id IS NOT NULL
       AND customer_id IS NOT NULL
-      AND CAST(start_time AS DATE) >= '{{ params.t_start or ds }}'::date
 )
 SELECT 
     session_id,
@@ -54,15 +50,15 @@ FROM ranked_sessions
 WHERE row_num = 1;
 
 -- Indexes for efficient querying
-CREATE INDEX idx_stg_sessions_pk ON staging.stg_sessions(session_id);
-CREATE INDEX idx_stg_sessions_customer ON staging.stg_sessions(customer_id);
-CREATE INDEX idx_stg_sessions_date ON staging.stg_sessions(start_time DESC);
+CREATE INDEX idx_stg_sessions_pk ON stg_sessions(session_id);
+CREATE INDEX idx_stg_sessions_customer ON stg_sessions(customer_id);
+CREATE INDEX idx_stg_sessions_date ON stg_sessions(start_time DESC);
 
 -- Comments
-COMMENT ON TABLE staging.stg_sessions IS 'Clean, typed, deduplicated network sessions with calculated duration. Rebuilt daily from src_network_sessions.';
-COMMENT ON COLUMN staging.stg_sessions.session_id IS 'Unique session identifier (deduplicated, most recent kept)';
-COMMENT ON COLUMN staging.stg_sessions.customer_id IS 'Customer identifier (NULL records filtered out)';
-COMMENT ON COLUMN staging.stg_sessions.start_time IS 'Session start timestamp (cast from text to TIMESTAMP)';
-COMMENT ON COLUMN staging.stg_sessions.end_time IS 'Session end timestamp (cast from text to TIMESTAMP)';
-COMMENT ON COLUMN staging.stg_sessions.data_used_mb IS 'Data consumed in megabytes (NULL replaced with 0)';
-COMMENT ON COLUMN staging.stg_sessions.session_duration_sec IS 'Session duration in seconds (calculated, 0 if end_time <= start_time)';
+COMMENT ON TABLE stg_sessions IS 'Clean, typed, deduplicated network sessions with calculated duration. Rebuilt daily from src_network_sessions.';
+COMMENT ON COLUMN stg_sessions.session_id IS 'Unique session identifier (deduplicated, most recent kept)';
+COMMENT ON COLUMN stg_sessions.customer_id IS 'Customer identifier (NULL records filtered out)';
+COMMENT ON COLUMN stg_sessions.start_time IS 'Session start timestamp (cast from text to TIMESTAMP)';
+COMMENT ON COLUMN stg_sessions.end_time IS 'Session end timestamp (cast from text to TIMESTAMP)';
+COMMENT ON COLUMN stg_sessions.data_used_mb IS 'Data consumed in megabytes (NULL replaced with 0)';
+COMMENT ON COLUMN stg_sessions.session_duration_sec IS 'Session duration in seconds (calculated, 0 if end_time <= start_time)';
